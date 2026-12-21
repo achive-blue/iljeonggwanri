@@ -13408,10 +13408,92 @@
             });
         }
 
+        /* 최초 사용 설명 '관리하는 법' 쪽에도 모자이크 설명을
+           한 줄 더한다(백업 설명 줄과 같은 모양) */
+        var EYE_OFF = '<svg width="17" height="17" viewBox="0 0 24 24"'
+          + ' fill="none" stroke="currentColor" stroke-width="2"'
+          + ' stroke-linecap="round" stroke-linejoin="round"'
+          + ' aria-hidden="true" style="transform: translateY(-1px)">'
+          + '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1'
+          + ' 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>'
+          + '<circle cx="12" cy="12" r="3"/>'
+          + '<path d="m4 4 16 16"/></svg>';
+
+        function ensureGuideRow() {
+          var guide = document.querySelector('.guide-scroll');
+          if (!guide) return;
+          // 설정 메뉴 소개에도 일정 모자이크가 있다는 걸 같이 적는다
+          guide.querySelectorAll('span').forEach(function (span) {
+            if (span.textContent
+              === '글씨체·인삿말·카테고리·총 연차 일수·활용 미리보기·사용 설명') {
+              span.textContent += '·일정 모자이크';
+            }
+          });
+          var lists = guide.querySelectorAll('ul');
+          for (var i = 0; i < lists.length; i++) {
+            if (lists[i].textContent.indexOf('미리보기로 익히기') === -1) {
+              continue;
+            }
+            /* 설명 줄이 여섯 개라 한 화면에 들어오게 행 간격을
+               조금 줄인다 */
+            lists[i].querySelectorAll(':scope > li').forEach(
+              function (row) {
+                row.style.minHeight = '0';
+                row.style.flex = 'none';
+                row.style.paddingTop = '4px';
+                row.style.paddingBottom = '4px';
+                var desc = row.querySelector(
+                  ':scope > span:last-child > span:last-child');
+                if (desc) {
+                  desc.style.marginTop = '2px';
+                  desc.style.lineHeight = '1.4';
+                }
+              });
+            if (guide.querySelector('[data-guide-mosaic]')) return;
+            var li = document.createElement('li');
+            li.setAttribute('data-guide-mosaic', '1');
+            li.className = 'grid min-h-[64px] flex-1'
+              + ' grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3.5 py-2';
+            li.style.minHeight = '0';
+            li.style.flex = 'none';
+            li.style.paddingTop = '4px';
+            li.style.paddingBottom = '4px';
+
+            var visualWrap = document.createElement('span');
+            visualWrap.className = 'flex h-10 w-10 items-center justify-center';
+            var visual = document.createElement('span');
+            visual.className = 'flex h-10 w-10 items-center justify-center'
+              + ' rounded-full bg-[var(--soft)] text-[var(--dim)]';
+            visual.innerHTML = EYE_OFF;
+            visualWrap.appendChild(visual);
+
+            var textWrap = document.createElement('span');
+            textWrap.className = 'min-w-0';
+            var title = document.createElement('span');
+            title.className = 'block text-[14px] font-medium leading-snug';
+            title.textContent = '일정 모자이크로 가리기';
+            var desc = document.createElement('span');
+            desc.className =
+              'mt-1 block text-[12.5px] leading-relaxed text-[var(--dim)]';
+            desc.style.marginTop = '2px';
+            desc.style.lineHeight = '1.4';
+            desc.textContent = '설정에서 켜면 제목·장소·메모만 흐려져요.'
+              + ' 가려진 일정을 누르면 3초간 잠깐 보여요';
+            textWrap.appendChild(title);
+            textWrap.appendChild(desc);
+
+            li.appendChild(visualWrap);
+            li.appendChild(textWrap);
+            lists[i].appendChild(li);
+            return;
+          }
+        }
+
         var scheduled = false;
         function run() {
           scheduled = false;
           ensureRow();
+          ensureGuideRow();
           tagDialogs();
         }
         function schedule() {
