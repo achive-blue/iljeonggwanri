@@ -13764,6 +13764,28 @@
         .pc-month-goal {
           margin-left: 64px;
         }
+        /* 지출 카테고리를 펼쳐 지출 박스가 아래로 길어져도
+           수입·저축이 같이 내려가지 않게, 수입·저축 행 아래에
+           여유 행(1fr)을 하나 더 두고 지출이 그 행까지 걸치게
+           한다. 늘어난 높이는 여유 행이 흡수해서 왼쪽 열
+           (요약·수입·저축) 위치는 그대로다. 수입·저축을 펼칠
+           때 지출이 안 늘어나는 건 align-self로 이미 막혀 있다 */
+        .pc-money-body:has(.pc-month-goal) {
+          grid-template-rows: auto auto auto 1fr;
+        }
+        .pc-money-body:has(.pc-month-goal)
+          section[aria-label="지출 구분"] {
+          grid-row: 2 / span 3;
+        }
+        .pc-money-body:has(section[aria-label="지출 구분"]):not(
+          :has(.pc-month-goal)) {
+          grid-template-rows: auto auto 1fr;
+        }
+        .pc-money-body:has(section[aria-label="지출 구분"]):not(
+          :has(.pc-month-goal))
+          section[aria-label="지출 구분"] {
+          grid-row: 1 / span 3;
+        }
         /* 달 넘기기는 일정 화살표처럼 왼쪽 열 오른쪽 끝에 두고,
            목표·카테고리 버튼은 오늘 알약처럼 제목 옆에 붙여
            본문 박스가 일정 달력과 같은 높이에서 시작하게 한다.
