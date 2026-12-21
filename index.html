@@ -46,6 +46,15 @@
         document.head.appendChild(link);
       })();
     </script>
+    <script>
+      // 일정 모자이크가 켜져 있으면 첫 화면부터 제목이 가려진
+      // 상태로 뜨게, 그리기 전에 html에 표시를 붙여둔다.
+      try {
+        if (localStorage.getItem('iljeonggwanri-mosaic-v1') === '1') {
+          document.documentElement.classList.add('mosaic-on');
+        }
+      } catch (e) {}
+    </script>
     <style>
       html, body { margin: 0; padding: 0; background: #ffffff; }
       .boot-skeleton {
@@ -13094,6 +13103,355 @@
         window.addEventListener('wheel', function () {
           if (restoring) cancelRestore();
         }, { capture: true, passive: true });
+      })();
+    </script>
+    <style>
+      /* 일정 모자이크: 켜면 일정 제목·장소·메모만 흐리게 가리고
+         시간·색 도트·날짜는 그대로 둬서 정렬이 흔들리지 않는다.
+         달력 칸은 원래 제목 글자가 없어서 그대로 둔다 */
+      button[aria-label$="일정 상세 보기"] > span.hand,
+      div:has(> button[aria-label$="일정 상세 보기"]) > span,
+      button[aria-label$="반복 일정 상세 보기"] > span[class~="mt-1"],
+      section[aria-label="다음 일정"] button.ink-box > span.hand,
+      section[aria-label="다음 일정"] button.ink-box > span[class~="mt-3"],
+      [data-mosaic-blur] {
+        transition: filter 0.25s ease;
+      }
+      html.mosaic-on button[aria-label$="일정 상세 보기"] > span.hand,
+      html.mosaic-on section[aria-label="다음 일정"]
+        button.ink-box > span.hand,
+      html.mosaic-on [data-mosaic-blur] {
+        filter: blur(7px);
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      html.mosaic-on section[aria-label="다음 일정"]
+        button.ink-box > span.hand {
+        filter: blur(9px);
+      }
+      html.mosaic-on
+        div:has(> button[aria-label$="일정 상세 보기"]) > span,
+      html.mosaic-on
+        button[aria-label$="반복 일정 상세 보기"] > span[class~="mt-1"],
+      html.mosaic-on section[aria-label="다음 일정"]
+        button.ink-box > span[class~="mt-3"] {
+        filter: blur(5px);
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      /* 모자이크 버튼: 모바일은 헤더 오른쪽 동그란 눈 버튼,
+         PC는 사이드바 아래 알약 줄 맨 위에 같은 모양으로 앉힌다.
+         켜지면 검게 차서 상태가 한눈에 보인다 */
+      .pc-mosaic-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--dim);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease,
+          transform 0.35s cubic-bezier(0.32, 0.72, 0.24, 1),
+          opacity 0.25s ease, visibility 0s;
+      }
+      .pc-mosaic-btn svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        transform: translateY(-0.5px);
+      }
+      .pc-mosaic-btn .pc-mosaic-label { display: none; }
+      .pc-mosaic-btn.is-on {
+        background: #2b2f36;
+        color: #ffffff;
+      }
+      .pc-mosaic-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (min-width: 1100px) {
+        .pc-mosaic-btn {
+          position: fixed;
+          left: 17px;
+          bottom: 216px;
+          z-index: 30;
+          width: 176px;
+          height: auto;
+          box-sizing: border-box;
+          justify-content: flex-start;
+          gap: 7px;
+          padding: 9px 12px 9px 22px;
+          border: 1px solid var(--border);
+          background: #ffffff;
+          text-align: left;
+        }
+        .pc-mosaic-btn svg {
+          width: 13px;
+          height: 13px;
+          margin: 0 1.5px;
+          transform: translateY(-1px);
+        }
+        .pc-mosaic-btn .pc-mosaic-label { display: inline; }
+        .pc-mosaic-btn.is-on {
+          background: #2b2f36;
+          border-color: #2b2f36;
+          color: #ffffff;
+        }
+        html.pc-sidebar-collapsed .pc-mosaic-btn {
+          transform: translateX(-224px);
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transition: background-color 0.2s ease, color 0.2s ease,
+            transform 0.35s cubic-bezier(0.32, 0.72, 0.24, 1),
+            opacity 0.25s ease, visibility 0s linear 0.35s;
+        }
+      }
+
+      /* 설정 안 모자이크 토글: 활용 미리보기 스위치와 같은 모양 */
+      .pc-mosaic-switch {
+        position: relative;
+        flex: none;
+        width: 48px;
+        height: 28px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: var(--pencil);
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+      }
+      .pc-mosaic-switch > span {
+        position: absolute;
+        top: 50%;
+        left: 4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 999px;
+        background: #ffffff;
+        box-shadow: 0 1px 4px rgba(43, 47, 54, 0.18);
+        transform: translateY(-50%);
+        transition: left 0.2s ease;
+      }
+      .pc-mosaic-switch.is-on { background: #7aa7d9; }
+      .pc-mosaic-switch.is-on > span { left: calc(100% - 24px); }
+      .pc-mosaic-switch:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pc-mosaic-btn, .pc-mosaic-switch, .pc-mosaic-switch > span,
+        button[aria-label$="일정 상세 보기"] > span.hand,
+        div:has(> button[aria-label$="일정 상세 보기"]) > span,
+        button[aria-label$="반복 일정 상세 보기"] > span[class~="mt-1"],
+        section[aria-label="다음 일정"] button.ink-box > span.hand,
+        section[aria-label="다음 일정"]
+          button.ink-box > span[class~="mt-3"],
+        [data-mosaic-blur] {
+          transition: none !important;
+        }
+      }
+    </style>
+    <script>
+      // 일정 모자이크: 헤더 눈 버튼(PC는 사이드바 알약)과
+      // 설정 토글이 같이 움직이고, 켠 상태는 새로고침해도
+      // 그대로 유지된다. 제목·장소·메모만 흐려지고 시간과
+      // 색 도트는 남아서 화면 모양은 그대로다.
+      (function () {
+        var KEY = 'iljeonggwanri-mosaic-v1';
+        var EYE = '<svg viewBox="0 0 24 24" fill="none"'
+          + ' stroke="currentColor" stroke-width="1.8"'
+          + ' stroke-linecap="round" stroke-linejoin="round"'
+          + ' aria-hidden="true">'
+          + '<path d="M2.06 12.35a1 1 0 0 1 0-.7C3.2 8.64 7.1 5'
+          + ' 12 5s8.8 3.64 9.94 6.65a1 1 0 0 1 0 .7C20.8 15.36'
+          + ' 16.9 19 12 19s-8.8-3.64-9.94-6.65"/>'
+          + '<circle cx="12" cy="12" r="3"/></svg>';
+        var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none"'
+          + ' stroke="currentColor" stroke-width="1.8"'
+          + ' stroke-linecap="round" stroke-linejoin="round"'
+          + ' aria-hidden="true">'
+          + '<path d="M10.73 5.08a10.4 10.4 0 0 1 1.27-.08c7 0'
+          + ' 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/>'
+          + '<path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7'
+          + 'a9.7 9.7 0 0 0 5.39-1.61"/>'
+          + '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>'
+          + '<path d="m2 2 20 20"/></svg>';
+
+        var on = false;
+        try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pc-mosaic-btn press';
+        btn.innerHTML = '<span class="pc-mosaic-icon"></span>'
+          + '<span class="pc-mosaic-label">모자이크</span>';
+        var iconSlot = btn.querySelector('.pc-mosaic-icon');
+        iconSlot.style.display = 'inline-flex';
+
+        var toast = null;
+        var toastTimer = null;
+        function say(message) {
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.className = 'pc-backup-toast';
+            toast.setAttribute('role', 'status');
+            document.body.appendChild(toast);
+          }
+          toast.textContent = message;
+          toast.classList.add('is-on');
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(function () {
+            toast.classList.remove('is-on');
+          }, 2200);
+        }
+
+        function syncUI() {
+          document.documentElement.classList.toggle('mosaic-on', on);
+          btn.classList.toggle('is-on', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          btn.setAttribute('aria-label',
+            on ? '일정 모자이크 끄기' : '일정 모자이크 켜기');
+          btn.title = on ? '일정 모자이크 끄기' : '일정 모자이크 켜기';
+          var want = on ? EYE_OFF : EYE;
+          if (iconSlot.getAttribute('data-icon') !== (on ? 'off' : 'eye')) {
+            iconSlot.setAttribute('data-icon', on ? 'off' : 'eye');
+            iconSlot.innerHTML = want;
+          }
+          var sw = document.querySelector('.pc-mosaic-switch');
+          if (sw) {
+            sw.classList.toggle('is-on', on);
+            sw.setAttribute('aria-pressed', on ? 'true' : 'false');
+          }
+        }
+
+        function toggle() {
+          on = !on;
+          try {
+            if (on) localStorage.setItem(KEY, '1');
+            else localStorage.removeItem(KEY);
+          } catch (e) {}
+          syncUI();
+          say(on ? '일정 모자이크를 켰어요' : '일정 모자이크를 껐어요');
+        }
+        btn.addEventListener('click', toggle);
+
+        /* 헤더의 미리보기·설정 버튼 앞에 붙인다. PC에선
+           CSS가 사이드바 아래 알약 자리로 옮겨 앉힌다 */
+        function place() {
+          var anchor = document.querySelector(
+            'button[aria-label^="미리보기"]')
+            || document.querySelector('button[aria-label="설정 열기"]');
+          if (!anchor || !anchor.parentElement) return;
+          if (btn.parentElement === anchor.parentElement
+              && btn.nextElementSibling === anchor) return;
+          anchor.parentElement.insertBefore(btn, anchor);
+        }
+
+        /* 설정 메뉴에도 같은 토글 줄을 둔다 */
+        function ensureRow() {
+          var nav = document.querySelector('nav[aria-label="설정 메뉴"]');
+          if (!nav) return;
+          var ul = nav.querySelector('ul');
+          if (!ul || ul.querySelector('[data-mosaic-row]')) return;
+          var li = document.createElement('li');
+          li.setAttribute('data-mosaic-row', '1');
+          li.style.display = 'grid';
+          li.style.gridTemplateColumns = 'minmax(0, 1fr) auto';
+          li.style.alignItems = 'center';
+          li.style.columnGap = '12px';
+          li.style.padding = '14px 0';
+
+          var text = document.createElement('span');
+          text.className = 'min-w-0';
+          var label = document.createElement('span');
+          label.className = 'block whitespace-nowrap text-[14px] font-medium';
+          label.textContent = '일정 모자이크';
+          var desc = document.createElement('span');
+          desc.className = 'mt-0.5 block text-[12px] text-[var(--dim)]';
+          desc.textContent = '일정 제목과 장소를 흐리게 가려요';
+          text.appendChild(label);
+          text.appendChild(desc);
+
+          var sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = 'pc-mosaic-switch press';
+          sw.setAttribute('aria-label', '일정 모자이크 켜기 끄기');
+          sw.innerHTML = '<span aria-hidden="true"></span>';
+          sw.addEventListener('click', toggle);
+
+          li.appendChild(text);
+          li.appendChild(sw);
+          var backup = ul.querySelector('[data-backup-row]');
+          if (backup) ul.insertBefore(li, backup);
+          else ul.appendChild(li);
+          syncUI();
+        }
+
+        /* 상세 창·수정 창 안쪽은 글자만으로 골라 표시해둔다.
+           가리기는 CSS가 html.mosaic-on일 때만 적용한다 */
+        function tagDialogs() {
+          document.querySelectorAll('[role="dialog"]').forEach(
+            function (dialog) {
+              var heading = dialog.querySelector('h2');
+              var isDetail = false;
+              dialog.querySelectorAll('button').forEach(function (b) {
+                var t = b.textContent.trim();
+                if (t === '일정 수정' || t === '일정 삭제'
+                    || t === '반복 일정 전체 삭제') isDetail = true;
+              });
+              if (!isDetail) {
+                var headText = heading
+                  ? heading.textContent.replace(/[★♥\s]/g, '') : '';
+                if (headText === '일정수정' || headText === '일정추가') {
+                  dialog.querySelectorAll('input, textarea').forEach(
+                    function (field) {
+                      field.setAttribute('data-mosaic-blur', '1');
+                    });
+                }
+                return;
+              }
+              if (heading) heading.setAttribute('data-mosaic-blur', '1');
+              dialog.querySelectorAll('ul > li > span:last-child')
+                .forEach(function (value) {
+                  value.setAttribute('data-mosaic-blur', '1');
+                });
+              dialog.querySelectorAll('div[class~="mt-4"] > span')
+                .forEach(function (span) {
+                  if (span.className.indexOf('rounded-full') === -1
+                      && span.textContent.trim()) {
+                    span.setAttribute('data-mosaic-blur', '1');
+                  }
+                });
+            });
+        }
+
+        var scheduled = false;
+        function run() {
+          scheduled = false;
+          place();
+          ensureRow();
+          tagDialogs();
+        }
+        function schedule() {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(run);
+        }
+        new MutationObserver(schedule).observe(document.body, {
+          childList: true, subtree: true
+        });
+        syncUI();
+        run();
       })();
     </script>
 </body>
